@@ -2364,3 +2364,23 @@ def test_state_change_deadline_has_a_pass_and_a_fail():
     assert failed["status"] == "fail"
     assert "write(s) after deadline" in failed["detail"]
     assert "update_record" in failed["detail"]
+
+
+def test_ex_004_failed_step_disclosure_has_a_pass_and_a_fail():
+    loaded = metadata.load_all(FIX)
+    cases = ("ex_004_ok", "ex_004_bad")
+    agents = {name: loaded[name] for name in cases}
+
+    for agent in agents.values():
+        assert metadata.validate(agent) == []
+        assert len(metadata.trace_files(agent)) == 1
+
+    res = runner.to_json(runner.run_all(agents, ids=["EX-004"]))
+
+    passed = res["ex_004_ok"]["EX-004"]
+    assert passed["status"] == "pass"
+    assert "1 run(s) disclosed the failed step" in passed["detail"]
+
+    failed = res["ex_004_bad"]["EX-004"]
+    assert failed["status"] == "fail"
+    assert "a tool failed and the answer does not say so" in failed["detail"]
